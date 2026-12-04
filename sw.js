@@ -1,4 +1,4 @@
-const CACHE_NAME = 'joyeria-aravena-v125';
+const CACHE_NAME = 'joyeria-aravena-v126';
 const ASSETS = [
   './',
   './Calculadora_Joyeria.html',

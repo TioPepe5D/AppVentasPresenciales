@@ -247,6 +247,13 @@
   .totals .row .k{font-family:var(--mono);font-weight:500;font-size:10px;letter-spacing:.18em;color:var(--ink-mute);text-transform:uppercase}
   .totals .row .v{font-family:var(--mono);font-weight:500;font-size:14px;color:var(--ink-dim);letter-spacing:.02em}
   .summary-block{display:grid;gap:6px;padding:10px 0;border-top:1px solid var(--line)}
+  /* Resumen con datos ocultos: solo queda "Total Venta a Cobrar" */
+  .summary.data-hidden .totals > .row:not(.cobrar),
+  .summary.data-hidden .summary-block:not(.sale-detail),
+  .summary.data-hidden .sale-detail > *:not(.cobrar){display:none}
+  .summary.data-hidden .sale-detail{border-top:0;padding-top:0}
+  .summary-toggle{display:inline-flex;align-items:center;gap:6px;background:transparent;border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-mute);cursor:pointer}
+  .summary-toggle.on{color:var(--gold-2);border-color:rgba(var(--accent-rgb),.45)}
   .summary-block:first-of-type{border-top:0;padding-top:0}
   .summary-block h3{margin:0 0 2px;font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.2em;color:var(--ink);text-transform:uppercase}
   .summary-block .row.muted .k,
@@ -1722,6 +1729,8 @@ function SalesList({ quotes, prices }){
 function CalcTab({ clientName, setClientName, pago, setPago, scheduler, setScheduler, attendant, setAttendant, concretada, setConcretada, lines, prices, addLine, removeLine, updateLine, totals, resetCalc, saveQuote, isSaving, copyMessage, canCopy, customTotal, setCustomTotal, kileroActive, kileroAuto, kileroSpecial, onKileroToggle, editingQuote, cancelEdit }){
   const [openPickerId, setOpenPickerId] = useState(null);
   const [editingTotal, setEditingTotal] = useState(false);
+  const [hideSummary, setHideSummary] = useState(() => { try { return localStorage.getItem('joya.hideSummary') === '1'; } catch { return false; } });
+  const toggleHideSummary = () => setHideSummary(h => { const n = !h; try { localStorage.setItem('joya.hideSummary', n ? '1' : '0'); } catch {} return n; });
   const displayTotal = customTotal !== "" ? (Number(customTotal.toString().replace(/\D/g,"")) || 0) : totals.total;
   const saleSummary = useMemo(() => {
     const grams = { cadena: 0, micro: 0, italy: 0, gf18k: 0 };
@@ -2110,9 +2119,12 @@ function CalcTab({ clientName, setClientName, pago, setPago, scheduler, setSched
       <div className="card">
         <div className="card-head">
           <h2>Resumen</h2>
-          <span className="eyebrow">Cálculo automático</span>
+          <button className={`summary-toggle${hideSummary ? ' on' : ''}`} onClick={toggleHideSummary}
+            aria-pressed={hideSummary} title={hideSummary ? 'Mostrar gramos, costos y utilidad' : 'Ocultar gramos, costos y utilidad'}>
+            <span style={{fontSize:12,letterSpacing:0}}>{hideSummary ? '👁' : '🙈'}</span>{hideSummary ? 'Mostrar datos' : 'Ocultar datos'}
+          </button>
         </div>
-        <div className="summary">
+        <div className={`summary${hideSummary ? ' data-hidden' : ''}`}>
           <div className="totals">
             <div className="row">
               <span className="k">Peso total</span>
