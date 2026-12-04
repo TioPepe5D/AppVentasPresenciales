@@ -1351,6 +1351,7 @@ const Icon = ({ name, size=16 }) => {
     case 'x': return <svg {...common}><path d="M6 6l12 12M18 6L6 18"/></svg>;
     case 'sliders': return <svg {...common}><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h14M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>;
     case 'check': return <svg {...common}><path d="M20 6L9 17l-5-5"/></svg>;
+    case 'edit': return <svg {...common}><path d="M4 20h4L19 9a2.8 2.8 0 00-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>;
     case 'circle': return <svg {...common}><circle cx="12" cy="12" r="8"/></svg>;
     case 'clipboard': return <svg {...common}><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M8 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V4a2 2 0 00-2-2h-2"/><path d="M9 12h6M9 16h4"/></svg>;
     default: return null;
@@ -1718,7 +1719,7 @@ function SalesList({ quotes, prices }){
 ═══════════════════════════════════════ */
 
 // ---------- Calculator Tab ----------
-function CalcTab({ clientName, setClientName, pago, setPago, scheduler, setScheduler, attendant, setAttendant, concretada, setConcretada, lines, prices, addLine, removeLine, updateLine, totals, resetCalc, saveQuote, isSaving, copyMessage, canCopy, customTotal, setCustomTotal, kileroActive, kileroAuto, kileroSpecial, onKileroToggle }){
+function CalcTab({ clientName, setClientName, pago, setPago, scheduler, setScheduler, attendant, setAttendant, concretada, setConcretada, lines, prices, addLine, removeLine, updateLine, totals, resetCalc, saveQuote, isSaving, copyMessage, canCopy, customTotal, setCustomTotal, kileroActive, kileroAuto, kileroSpecial, onKileroToggle, editingQuote, cancelEdit }){
   const [openPickerId, setOpenPickerId] = useState(null);
   const [editingTotal, setEditingTotal] = useState(false);
   const displayTotal = customTotal !== "" ? (Number(customTotal.toString().replace(/\D/g,"")) || 0) : totals.total;
@@ -1771,6 +1772,17 @@ function CalcTab({ clientName, setClientName, pago, setPago, scheduler, setSched
   }, [lines, prices, displayTotal, kileroActive]);
   return (
     <div className="fade-in">
+      {editingQuote && (
+        <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,margin:'0 0 10px',padding:'10px 14px',borderRadius:12,border:'1px solid var(--gold-2)',background:'rgba(var(--accent-rgb),.12)'}}>
+          <div style={{minWidth:0}}>
+            <div style={{fontFamily:'var(--mono)',fontSize:11,fontWeight:700,color:'var(--gold-2)',letterSpacing:'.08em',textTransform:'uppercase'}}>✏︎ Editando venta</div>
+            <div style={{fontFamily:'var(--mono)',fontSize:10,color:'var(--ink-mute)',marginTop:2,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>
+              {editingQuote.client || 'Sin nombre'} · {fmtRelDate(editingQuote.at)} · original ${fmtCLP(editingQuote.total||0)}
+            </div>
+          </div>
+          <button onClick={cancelEdit} disabled={isSaving} style={{flexShrink:0,fontFamily:'var(--mono)',fontSize:10,padding:'6px 10px',borderRadius:8,border:'1px solid var(--line)',background:'transparent',color:'var(--ink)',cursor:'pointer'}}>Cancelar</button>
+        </div>
+      )}
       <div className="card">
         <div className="card-head">
           <h2>Detalles de <em>venta</em></h2>
@@ -2213,9 +2225,9 @@ function CalcTab({ clientName, setClientName, pago, setPago, scheduler, setSched
           </div>
 
           <div className="actions">
-            <button className="btn ghost" onClick={resetCalc} disabled={isSaving}>Limpiar</button>
+            <button className="btn ghost" onClick={editingQuote ? cancelEdit : resetCalc} disabled={isSaving}>{editingQuote ? 'Cancelar' : 'Limpiar'}</button>
             <button className="btn primary" onClick={saveQuote} disabled={isSaving}>
-              {isSaving ? '⏳ Guardando…' : 'Guardar cotización'}
+              {isSaving ? '⏳ Guardando…' : editingQuote ? 'Guardar cambios' : 'Guardar cotización'}
             </button>
           </div>
         </div>
@@ -2234,7 +2246,7 @@ function CalcTab({ clientName, setClientName, pago, setPago, scheduler, setSched
 ═══════════════════════════════════════ */
 
 // ---------- History Tab ----------
-function HistoryTab({ history, prices, onDelete, onDuplicate, onShare, onCopyInternal, onToggleConcretada }){
+function HistoryTab({ history, prices, onDelete, onDuplicate, onEdit, onShare, onCopyInternal, onToggleConcretada }){
   const [q, setQ] = useState("");
   const [filterAttendant, setFilterAttendant] = useState("");
   const [filterScheduler, setFilterScheduler] = useState("");
@@ -2506,6 +2518,7 @@ function HistoryTab({ history, prices, onDelete, onDuplicate, onShare, onCopyInt
                         <div className="quote-actions">
                           <button className="icon-btn" onClick={()=>onShare(h)} aria-label="Mensaje cliente" title="Mensaje cliente"><Icon name="share" size={14}/></button>
                           <button className="icon-btn" onClick={()=>onCopyInternal(h)} aria-label="Resumen interno" title="Resumen interno"><Icon name="clipboard" size={14}/></button>
+                          <button className="icon-btn" onClick={()=>onEdit(h)} aria-label="Editar venta" title="Editar venta"><Icon name="edit" size={14}/></button>
                           <button className="icon-btn" onClick={()=>onDuplicate(h)} aria-label="Duplicar" title="Duplicar"><Icon name="copy" size={14}/></button>
                           <button className="icon-btn danger" onClick={()=>{ if (confirm('¿Eliminar esta cotización?')) onDelete(h.id); }} aria-label="Eliminar"><Icon name="trash" size={14}/></button>
                         </div>
@@ -4378,6 +4391,8 @@ function App(){
   // Tweaks (modo edición por postMessage)
   const [editMode, setEditMode] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  // Venta original que se está editando (null = venta nueva)
+  const [editingQuote, setEditingQuote] = useState(() => { try { return JSON.parse(localStorage.getItem(LS_DRAFT))?.editingQuote || null; } catch { return null; } });
   useEffect(() => {
     const onMsg = (e) => {
       if (!e.data) return;
@@ -4394,8 +4409,8 @@ function App(){
   useEffect(() => { localStorage.setItem(LS_PRICES, JSON.stringify(prices));  }, [prices]);
   useEffect(() => { localStorage.setItem(LS_PAGO,   pago);                    }, [pago]);
   useEffect(() => {
-    localStorage.setItem(LS_DRAFT, JSON.stringify({ clientName, scheduler, attendant, pago, lines, customTotal }));
-  }, [clientName, scheduler, attendant, pago, lines, customTotal]);
+    localStorage.setItem(LS_DRAFT, JSON.stringify({ clientName, scheduler, attendant, pago, lines, customTotal, editingQuote }));
+  }, [clientName, scheduler, attendant, pago, lines, customTotal, editingQuote]);
 
   // Tema
   const [theme, setTheme]           = useState(() => localStorage.getItem(LS_THEME) || 'dark');
@@ -4450,6 +4465,7 @@ function App(){
     setClientName(""); setScheduler(""); setAttendant(""); setPago(""); setConcretada(false);
     setCustomTotal("");
     setKileroManual(null); setShowKileroModal(false); setKileroCodeInput(''); setKileroCodeError('');
+    setEditingQuote(null);
     localStorage.removeItem(LS_DRAFT);
   };
 
@@ -4501,6 +4517,9 @@ Venta: $${fmtCLP(ventaTotal)}${kileroActive ? '\n(Precio Kilero)' : ''}`;
     const costsSnap = {};
     let totalCost = 1000; // BASE_COST: empaque/bolsas
     const kilero = kileroActive;
+    // Al editar, conservar el costo con que se registró la venta (si no cambió el modo kilero)
+    const origSnap = (editingQuote && !!editingQuote.kilero === !!kilero && editingQuote.costsSnap) || {};
+    const costOf = (catKey) => (typeof origSnap[catKey] === 'number') ? origSnap[catKey] : costFor(prices[catKey], kileroActive);
     for (const l of validLines) {
       if (l.category === INSUMO_KEY) {
         const cost = Number(l.insumoCost) || 0;
@@ -4513,7 +4532,7 @@ Venta: $${fmtCLP(ventaTotal)}${kileroActive ? '\n(Precio Kilero)' : ''}`;
         for (const [typeKey, catKey] of Object.entries(LOTE_CAT_MAP)) {
           const g = Number(gramsMap[typeKey]) || 0;
           if (g > 0) {
-            const c = costFor(prices[catKey], kileroActive);
+            const c = costOf(catKey);
             costsSnap[catKey] = c;
             loteCost += c * g;
           }
@@ -4522,18 +4541,20 @@ Venta: $${fmtCLP(ventaTotal)}${kileroActive ? '\n(Precio Kilero)' : ''}`;
         continue;
       }
       const g = Number(l.grams) || 0;
-      const c = costFor(prices[l.category], kileroActive);
+      const c = costOf(l.category);
       costsSnap[l.category] = c;
       totalCost += c * g;
     }
     const savedTotal = customTotal !== "" ? (Number(customTotal.toString().replace(/\D/g,"")) || totals.total) : totals.total;
     const profit = savedTotal - totalCost;
+    const orig = editingQuote;
     const entry = {
-      id: uid(), at: Date.now(),
+      id: orig ? orig.id : uid(), at: orig ? orig.at : Date.now(),
       client: clientName.trim(), pago, scheduler, attendant,
-      concretada: true,
-      userId:   fbUser.uid,
-      userName: userProfile?.name || fbUser.email,
+      concretada: orig ? (orig.concretada !== false) : true,
+      userId:   orig ? (orig.userId || fbUser.uid) : fbUser.uid,
+      userName: orig ? (orig.userName || userProfile?.name || fbUser.email) : (userProfile?.name || fbUser.email),
+      ...(orig ? { editedAt: Date.now(), editedBy: userProfile?.name || fbUser.email } : {}),
       lines: validLines.map(l => {
         if (l.category === INSUMO_KEY) {
           const cost  = Number(l.insumoCost) || 0;
@@ -4557,9 +4578,10 @@ Venta: $${fmtCLP(ventaTotal)}${kileroActive ? '\n(Precio Kilero)' : ''}`;
     try {
       // Limpiar undefined antes de guardar en Firestore
       const cleanEntry = JSON.parse(JSON.stringify(entry, (k, v) => v === undefined ? null : v));
-      await window.__FB.saveQuote(fbUser.uid, cleanEntry);
+      await window.__FB.saveQuote(cleanEntry.userId, cleanEntry);
       resetCalc();
-      showToast("Cotización guardada ☁️");
+      showToast(orig ? "Venta actualizada ✏︎" : "Cotización guardada ☁️");
+      if (orig) setTab('hist');
     } catch(e) {
       showToast("Error al guardar: " + e.message);
     } finally {
@@ -4568,13 +4590,14 @@ Venta: $${fmtCLP(ventaTotal)}${kileroActive ? '\n(Precio Kilero)' : ''}`;
   };
 
   const loadQuote = (q) => {
+    setEditingQuote(null); // duplicar = venta nueva
     setClientName(q.client || ""); setScheduler(normName(q.scheduler || "")); setAttendant(normName(q.attendant || "")); setConcretada(!!q.concretada);
     const loaded = q.lines.map(l => ({
       id: uid(), category: l.category,
       grams:      (l.category === INSUMO_KEY || l.category === LOTE_KEY) ? '' : String(l.grams),
       insumoName: l.insumoName  || '',
       insumoCost: l.insumoCost  ? String(l.insumoCost)  : (l.insumoPrice ? String(l.insumoPrice) : ''),
-      insumoValor: l.insumoValor ? String(l.insumoValor) : '',
+      insumoValor: (l.insumoValor !== undefined && l.insumoValor !== null && l.insumoValor !== '') ? String(l.insumoValor) : '',
       insumoQty:  '1',
       loteName:   l.loteName    || '',
       loteGramsMap: l.loteGramsMap || {},
@@ -4589,6 +4612,21 @@ Venta: $${fmtCLP(ventaTotal)}${kileroActive ? '\n(Precio Kilero)' : ''}`;
     setCustomTotal(saved > 0 && Math.round(saved) !== Math.round(calc) ? String(Math.round(saved)) : "");
     setTab('calc');
     showToast("Cotización cargada");
+  };
+
+  const startEdit = (q) => {
+    if (editingQuote && editingQuote.id !== q.id && !confirm('Ya estás editando otra venta. ¿Descartar esos cambios?')) return;
+    loadQuote(q);
+    setPago(normName(q.pago || ''));
+    setKileroManual(!!q.kilero);
+    setEditingQuote({ id: q.id, at: q.at, client: q.client || '', total: Number(q.total)||0, userId: q.userId || null, userName: q.userName || null,
+      concretada: q.concretada, kilero: !!q.kilero, costsSnap: q.costsSnap || {} });
+    showToast("Editando venta · guarda para aplicar cambios");
+  };
+  const cancelEdit = () => {
+    if (!confirm('¿Cancelar la edición? No se guardarán los cambios.')) return;
+    resetCalc();
+    setTab('hist');
   };
 
   const toggleConcretada = async (id) => {
@@ -4793,13 +4831,14 @@ ${sep}`;
           totals={totals} resetCalc={resetCalc} saveQuote={saveQuote} isSaving={isSaving}
           copyMessage={copyMessage} canCopy={hasValidLines}
           customTotal={customTotal} setCustomTotal={setCustomTotal}
+          editingQuote={editingQuote} cancelEdit={cancelEdit}
           kileroActive={kileroActive} kileroAuto={kileroAuto} kileroSpecial={kileroSpecial}
           onKileroToggle={handleKileroToggle}
         />
       )}
       {tab === 'hist' && (
         <HistoryTab history={history} prices={prices}
-          onDelete={deleteQuote} onDuplicate={loadQuote} onShare={shareQuote}
+          onDelete={deleteQuote} onDuplicate={loadQuote} onEdit={startEdit} onShare={shareQuote}
           onCopyInternal={copyInternalSummary} onToggleConcretada={toggleConcretada} />
       )}
       {tab === 'reports' && (
