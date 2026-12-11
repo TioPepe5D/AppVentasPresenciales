@@ -1775,7 +1775,7 @@ function HistoryTab({ history, prices, onDelete, onDuplicate, onEdit, onShare, o
                         </div>
                       </div>
 
-                      {(h.scheduler || h.attendant || h.pago) && (
+                      {(h.scheduler || h.attendant || h.pago || h.userName) && (
                         <>
                           <div className="q-divider" style={{margin:0}}/>
                           <div className="quote-staff" style={{padding:'10px 16px'}}>
@@ -1805,6 +1805,17 @@ function HistoryTab({ history, prices, onDelete, onDuplicate, onEdit, onShare, o
                                 <span className="q-pinfo">
                                   <span className="q-role">Pago A</span>
                                   <span className="q-pname">{normName(h.pago)}</span>
+                                </span>
+                              </span>
+                            )}
+                            {h.userName && (
+                              <span className="q-person" title={h.editedBy ? `Editada por ${h.editedBy}` : undefined}>
+                                <span className="q-avatar" style={{background:'rgba(196,181,253,.15)',borderColor:'rgba(196,181,253,.32)',color:'#c4b5fd'}}>
+                                  {initials(normName(h.userName))}
+                                </span>
+                                <span className="q-pinfo">
+                                  <span className="q-role">Registró</span>
+                                  <span className="q-pname">{normName(h.userName)}</span>
                                 </span>
                               </span>
                             )}
