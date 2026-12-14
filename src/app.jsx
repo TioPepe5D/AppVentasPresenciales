@@ -140,20 +140,20 @@ const THEMES = {
   glass: {
     label: "Liquid Glass", icon: "💧",
     vars: {
-      "--bg": "#070b18", "--bg-2": "rgba(255,255,255,.07)",
-      "--panel": "rgba(255,255,255,.09)", "--panel-2": "rgba(255,255,255,.04)",
-      "--line": "rgba(255,255,255,.14)", "--line-2": "rgba(255,255,255,.24)",
-      "--ink": "#f5f8ff", "--ink-dim": "#c9d4ea", "--ink-mute": "#8e9bb8",
-      "--gold": "#5aa9ff", "--gold-2": "#9fd0ff", "--gold-deep": "#2347b8",
-      "--accent-rgb": "90, 169, 255",
-      "--accent-bright-rgb": "159, 208, 255",
-      "--accent-deep-rgb": "35, 71, 184",
-      "--surface-overlay-rgb": "16, 22, 44",
-      "--shadow-color-rgb": "2, 4, 14",
+      "--bg": "#eef1f5", "--bg-2": "rgba(255,255,255,.75)",
+      "--panel": "rgba(255,255,255,.78)", "--panel-2": "rgba(255,255,255,.6)",
+      "--line": "rgba(15,23,42,.08)", "--line-2": "rgba(15,23,42,.15)",
+      "--ink": "#0f172a", "--ink-dim": "#334155", "--ink-mute": "#64748b",
+      "--gold": "#1f4f60", "--gold-2": "#2b7d8f", "--gold-deep": "#123341",
+      "--accent-rgb": "43, 125, 143",
+      "--accent-bright-rgb": "92, 170, 186",
+      "--accent-deep-rgb": "18, 51, 65",
+      "--surface-overlay-rgb": "255, 255, 255",
+      "--shadow-color-rgb": "15, 23, 42",
       "--highlight-rgb": "255, 255, 255",
       "--btn-fg": "#ffffff",
     },
-    metaColor: "#070b18",
+    metaColor: "#eef1f5",
   },
   claude: {
     label: "Claude", icon: "✦",
@@ -666,6 +666,10 @@ const Icon = ({ name, size=16 }) => {
     case 'x': return <svg {...common}><path d="M6 6l12 12M18 6L6 18"/></svg>;
     case 'sliders': return <svg {...common}><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h14M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>;
     case 'check': return <svg {...common}><path d="M20 6L9 17l-5-5"/></svg>;
+    case 'users': return <svg {...common}><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0111 0"/><path d="M16 5.2a3 3 0 010 5.6M17.5 14.2a5 5 0 013 4.8"/></svg>;
+    case 'contrast': return <svg {...common}><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 010 17z" fill="currentColor"/></svg>;
+    case 'logout': return <svg {...common}><path d="M14 4h4a2 2 0 012 2v12a2 2 0 01-2 2h-4"/><path d="M10 16l-4-4 4-4M6 12h10"/></svg>;
+    case 'gem': return <svg {...common}><path d="M6 4h12l3 5-9 11L3 9z"/><path d="M3 9h18M9 4l3 16 3-16M7.5 9L12 4l4.5 5"/></svg>;
     case 'edit': return <svg {...common}><path d="M4 20h4L19 9a2.8 2.8 0 00-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>;
     case 'circle': return <svg {...common}><circle cx="12" cy="12" r="8"/></svg>;
     case 'clipboard': return <svg {...common}><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M8 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V4a2 2 0 00-2-2h-2"/><path d="M9 12h6M9 16h4"/></svg>;
@@ -1088,7 +1092,7 @@ function CalcTab({ clientName, setClientName, pago, setPago, scheduler, setSched
     return { grams, insumos, totalCost, profit: (Number(displayTotal) || 0) - totalCost };
   }, [lines, prices, displayTotal, kileroActive]);
   return (
-    <div className="fade-in">
+    <div className="fade-in calc-layout">
       {editingQuote && (
         <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,margin:'0 0 10px',padding:'10px 14px',borderRadius:12,border:'1px solid var(--gold-2)',background:'rgba(var(--accent-rgb),.12)'}}>
           <div style={{minWidth:0}}>
@@ -1103,7 +1107,7 @@ function CalcTab({ clientName, setClientName, pago, setPago, scheduler, setSched
       <div className="card">
         <div className="card-head">
           <h2>Detalles de <em>venta</em></h2>
-          <span className="eyebrow">N.º {lines.length}</span>
+          <span className="eyebrow line-count">{lines.length} {lines.length === 1 ? 'línea' : 'líneas'}</span>
         </div>
         <div className="client">
           <div className="control-labeled">
@@ -1424,7 +1428,7 @@ function CalcTab({ clientName, setClientName, pago, setPago, scheduler, setSched
         </div>
       </div>
 
-      <div className="card">
+      <div className="card summary-card">
         <div className="card-head">
           <h2>Resumen</h2>
           <button className={`summary-toggle${hideSummary ? ' on' : ''}`} onClick={toggleHideSummary}
@@ -1451,7 +1455,7 @@ function CalcTab({ clientName, setClientName, pago, setPago, scheduler, setSched
               <span className="v"><span className="currency">CLP</span>${fmtCLP(totals.total)}</span>
             </div>
             <div className="summary-block">
-              <h3>GRAMOS VENDIDOS</h3>
+              <h3>Gramos vendidos</h3>
               <div className="row">
                 <span className="k">Cadena</span>
                 <span className="v">{fmtCLP(saleSummary.grams.cadena)} g</span>
@@ -1470,7 +1474,7 @@ function CalcTab({ clientName, setClientName, pago, setPago, scheduler, setSched
               </div>
             </div>
             <div className="summary-block">
-              <h3>INSUMOS VENDIDOS</h3>
+              <h3>Insumos vendidos</h3>
               {saleSummary.insumos.length ? saleSummary.insumos.map((insumo, idx) => (
                 <div className="row" key={`${insumo.name}-${idx}`}>
                   <span className="k">{insumo.name}</span>
@@ -1484,7 +1488,7 @@ function CalcTab({ clientName, setClientName, pago, setPago, scheduler, setSched
               )}
             </div>
             <div className="summary-block sale-detail">
-              <h3>DETALLES VENTA</h3>
+              <h3>Detalles venta</h3>
               <div className="row">
                 <span className="k">+ Venta Total</span>
                 <span className="v">${fmtCLP(displayTotal)}</span>
@@ -4108,21 +4112,21 @@ ${sep}`;
   return (
     <div className="app">
       <header className="brand">
-        <div className="mark" aria-hidden>◆</div>
+        <div className="mark" aria-hidden><Icon name="gem" size={20}/></div>
         <div style={{flex:1}}>
           <h1>Joyería <em>Aravena</em></h1>
           <div className="sub">{userProfile?.name || fbUser.email}{isAdmin ? ' · Admin' : ''}</div>
         </div>
         {isAdmin && (
           <button className="icon-btn" onClick={()=>setAdminOpen(true)} aria-label="Panel admin" title="Panel admin" style={{marginRight:6}}>
-            <span style={{fontSize:14,lineHeight:1}}>👥</span>
+            <Icon name="users" size={16}/>
           </button>
         )}
         <button className="icon-btn" onClick={()=>setThemeOpen(true)} aria-label="Cambiar tema" title="Cambiar tema" style={{marginRight:6}}>
-          <span style={{fontSize:14,lineHeight:1}}>◐</span>
+          <Icon name="contrast" size={16}/>
         </button>
         <button className="icon-btn" onClick={logout} aria-label="Cerrar sesión" title="Cerrar sesión">
-          <Icon name="x" size={14}/>
+          <Icon name="logout" size={16}/>
         </button>
       </header>
 

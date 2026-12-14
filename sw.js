@@ -5,7 +5,7 @@ const ASSETS = [
   './Calculadora_Joyeria.html',
   './index.html',
   './manifest.webmanifest',
-  './app.bundle.js?v=53aa491463',
+  './app.bundle.js?v=272839f8df',
 ];
 // Librerías externas con versión fija en la URL: nunca cambian, se sirven desde el celular
 const IMMUTABLE_HOSTS = ['unpkg.com', 'www.gstatic.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
