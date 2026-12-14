@@ -137,6 +137,24 @@ const THEMES = {
     },
     metaColor: "#f7f4ee",
   },
+  glass: {
+    label: "Liquid Glass", icon: "💧",
+    vars: {
+      "--bg": "#070b18", "--bg-2": "rgba(255,255,255,.07)",
+      "--panel": "rgba(255,255,255,.09)", "--panel-2": "rgba(255,255,255,.04)",
+      "--line": "rgba(255,255,255,.14)", "--line-2": "rgba(255,255,255,.24)",
+      "--ink": "#f5f8ff", "--ink-dim": "#c9d4ea", "--ink-mute": "#8e9bb8",
+      "--gold": "#5aa9ff", "--gold-2": "#9fd0ff", "--gold-deep": "#2347b8",
+      "--accent-rgb": "90, 169, 255",
+      "--accent-bright-rgb": "159, 208, 255",
+      "--accent-deep-rgb": "35, 71, 184",
+      "--surface-overlay-rgb": "16, 22, 44",
+      "--shadow-color-rgb": "2, 4, 14",
+      "--highlight-rgb": "255, 255, 255",
+      "--btn-fg": "#ffffff",
+    },
+    metaColor: "#070b18",
+  },
   claude: {
     label: "Claude", icon: "✦",
     vars: {
@@ -365,6 +383,7 @@ const applyTheme = (themeId, customConfig) => {
     metaColor = t.metaColor;
   }
   const root = document.documentElement;
+  root.setAttribute('data-theme', themeId);
   Object.entries(vars).forEach(([k, v]) => root.style.setProperty(k, v));
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', metaColor);

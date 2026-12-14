@@ -1,11 +1,11 @@
-const CACHE_NAME = 'joyeria-aravena-v129';
+const CACHE_NAME = 'joyeria-aravena-v130';
 // Archivos propios de la app (se guardan al instalar)
 const ASSETS = [
   './',
   './Calculadora_Joyeria.html',
   './index.html',
   './manifest.webmanifest',
-  './app.bundle.js?v=b9e0c3fd70',
+  './app.bundle.js?v=53aa491463',
 ];
 // Librerías externas con versión fija en la URL: nunca cambian, se sirven desde el celular
 const IMMUTABLE_HOSTS = ['unpkg.com', 'www.gstatic.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
