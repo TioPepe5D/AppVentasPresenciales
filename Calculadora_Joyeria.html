@@ -607,18 +607,17 @@
     --radius:22px; --danger:#d14343;
     --serif:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Inter,Roboto,system-ui,sans-serif;
     --mono:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Inter,Roboto,system-ui,sans-serif;
-    --glass:linear-gradient(180deg,rgba(255,255,255,.86),rgba(255,255,255,.66));
+    --glass:linear-gradient(180deg,rgba(255,255,255,.94),rgba(255,255,255,.80));
     --glass-border:rgba(255,255,255,.9);
     --glass-shadow:0 0 0 1px rgba(15,23,42,.06), 0 1px 0 rgba(255,255,255,.9) inset, 0 18px 40px -22px rgba(15,23,42,.28);
     background:#eef1f5;
   }
-  html[data-theme="glass"] body{background:transparent;font-feature-settings:normal}
-  html[data-theme="glass"] body::before{
-    content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
+  /* Fondo con degradados suaves pintado en el body (sin capa fija: evita duplicar la página en memoria) */
+  html[data-theme="glass"] body{
+    font-feature-settings:normal;
     background:
-      radial-gradient(45% 35% at 10% 0%, rgba(186,214,236,.55), transparent 70%),
-      radial-gradient(40% 30% at 100% 30%, rgba(214,222,240,.6), transparent 70%),
-      radial-gradient(45% 35% at 50% 100%, rgba(200,226,226,.45), transparent 70%),
+      radial-gradient(900px 500px at 10% 0%, rgba(186,214,236,.55), transparent 70%),
+      radial-gradient(800px 500px at 100% 400px, rgba(214,222,240,.6), transparent 70%),
       #eef1f5;
   }
   /* Sin mayúsculas forzadas ni letras espaciadas: texto como en iOS */
@@ -640,7 +639,11 @@
     background:var(--glass);color:var(--ink);box-shadow:0 1px 2px rgba(15,23,42,.06);
   }
 
-  /* Superficies de vidrio */
+  /* Superficies de vidrio.
+     Sin backdrop-filter aquí: en iPhone cada elemento desenfocado ocupa memoria gráfica propia y
+     con muchas ventas en el Historial Safari se quedaba sin memoria y cerraba la página.
+     Sobre el fondo claro, un blanco casi opaco se ve igual. El desenfoque real queda solo en las
+     pestañas (un único elemento). */
   html[data-theme="glass"] .card,
   html[data-theme="glass"] .chart-card,
   html[data-theme="glass"] .quote,
@@ -649,8 +652,6 @@
   html[data-theme="glass"] .theme-modal{
     background:var(--glass);
     border:1px solid var(--glass-border);
-    -webkit-backdrop-filter:blur(20px) saturate(170%);
-    backdrop-filter:blur(20px) saturate(170%);
     box-shadow:var(--glass-shadow);
   }
   html[data-theme="glass"] .card,

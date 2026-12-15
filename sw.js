@@ -1,4 +1,4 @@
-const CACHE_NAME = 'joyeria-aravena-v130';
+const CACHE_NAME = 'joyeria-aravena-v131';
 // Archivos propios de la app (se guardan al instalar)
 const ASSETS = [
   './',
