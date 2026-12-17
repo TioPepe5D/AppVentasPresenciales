@@ -825,7 +825,16 @@
 </style>
 </head>
 <body>
-<div id="root"></div>
+<div id="root"><div id="boot" style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;font:500 14px system-ui,sans-serif;color:#8a94a6;text-align:center;padding:24px">Cargando…</div></div>
+<script>
+// Si la app no logra iniciar, mostrar un aviso con botón para recargar en vez de una pantalla en blanco
+setTimeout(function(){
+  var b = document.getElementById('boot');
+  if (!b) return;
+  b.innerHTML = 'No se pudo cargar la app.<br>Revisa la conexión a internet y vuelve a intentar.' +
+    '<button onclick="location.reload()" style="margin-top:8px;padding:10px 18px;border-radius:999px;border:1px solid #8a94a6;background:transparent;color:inherit;font:inherit;cursor:pointer">Recargar</button>';
+}, 15000);
+</script>
 
 <!-- Firebase SDK -->
 <script type="module">
@@ -884,10 +893,13 @@ window.__FB = {
   deleteUserProfile: async (uid)     => { await deleteDoc(doc(db,"users",uid)); },
   getUserProfile:    async (uid)     => { const s = await getDoc(doc(db,"users",uid)); return s.exists() ? s.data() : null; },
 };
+// Avisar a la app (que puede haber arrancado antes) que Firebase está listo
+window.dispatchEvent(new Event('fb-ready'));
 </script>
 
-<script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" crossorigin="anonymous"></script>
-<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin="anonymous"></script>
+<!-- React 18.3.1 incluido en la app (antes venía de unpkg.com: si ese servidor no respondía o estaba bloqueado, la app no abría) -->
+<script src="vendor/react.production.min.js"></script>
+<script src="vendor/react-dom.production.min.js"></script>
 
 <script>
 window.addEventListener('error', function(e){
@@ -899,7 +911,7 @@ window.addEventListener('error', function(e){
 </script>
 
 <!-- Código de la app: se edita en src/app.jsx y se compila con `npm run build` -->
-<script src="app.bundle.js?v=272839f8df"></script>
+<script src="app.bundle.js?v=415b7007ad"></script>
 
 <script>
 if ('serviceWorker' in navigator) {

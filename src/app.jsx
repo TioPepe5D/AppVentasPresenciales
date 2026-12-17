@@ -3646,8 +3646,19 @@ function App(){
   const [adminOpen, setAdminOpen]     = useState(false);
 
   // Escuchar estado de auth Firebase
+  // Firebase se carga como módulo y puede quedar listo DESPUÉS de que la app arranca:
+  // si aún no está, esperar el evento 'fb-ready' en vez de quedarse en "Conectando…".
+  const [fbReady, setFbReady] = useState(() => !!window.__FB);
   useEffect(() => {
-    if (!window.__FB) return;
+    if (fbReady) return;
+    const onReady = () => setFbReady(true);
+    window.addEventListener('fb-ready', onReady);
+    if (window.__FB) setFbReady(true);
+    return () => window.removeEventListener('fb-ready', onReady);
+  }, [fbReady]);
+
+  useEffect(() => {
+    if (!fbReady || !window.__FB) return;
     const unsub = window.__FB.onAuthStateChanged(async (user) => {
       setFbUser(user);
       if (user) {
@@ -3663,7 +3674,7 @@ function App(){
       }
     });
     return () => unsub();
-  }, []);
+  }, [fbReady]);
 
   const [tab, setTab] = useState(() => localStorage.getItem(LS_TAB) || 'calc');
   const [prices, setPrices] = useState(() => {
