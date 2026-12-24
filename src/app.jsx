@@ -2684,6 +2684,45 @@ function ReportsTab({ history, prices, onToggleConcretada, onGotoCharts, isAdmin
         );
       })()}
 
+      {/* ── ventas por monto — período activo ── */}
+      {periodQuotes.length>0&&(()=>{
+        const tramos=[
+          {label:'Menos de $50.000',      test:t=>t<50000,               color:'#f59e0b'},
+          {label:'$50.000 a $99.999',     test:t=>t>=50000&&t<100000,    color:'var(--gold-2)'},
+          {label:'$100.000 o más',        test:t=>t>=100000,             color:'#22c55e'},
+        ].map(r=>{
+          const qs=periodQuotes.filter(q=>r.test(Number(q.total)||0));
+          return {...r,count:qs.length,sum:qs.reduce((s,q)=>s+(Number(q.total)||0),0)};
+        });
+        const n=periodQuotes.length;
+        const bajo100=tramos[0].count+tramos[1].count;
+        const pct=c=>n?Math.round(c/n*100):0;
+        return (
+          <div className="chart-card" style={{marginBottom:8}}>
+            <div className="chart-head"><h3>Ventas <em>por monto</em></h3><span className="eyebrow">{activeLabel} · {n} {n===1?'venta':'ventas'}</span></div>
+            <div style={{padding:'10px 16px 14px'}}>
+              {tramos.map(r=>(
+                <div key={r.label} style={{marginBottom:10}}>
+                  <div style={{display:'flex',justifyContent:'space-between',alignItems:'baseline',gap:8,marginBottom:4}}>
+                    <span style={{fontFamily:'var(--mono)',fontSize:12,fontWeight:700,color:'var(--ink)'}}>{r.label}</span>
+                    <span style={{fontFamily:'var(--mono)',fontSize:11,color:'var(--ink-dim)',whiteSpace:'nowrap'}}>
+                      <b style={{color:'var(--ink)'}}>{r.count}</b> {r.count===1?'venta':'ventas'} · {pct(r.count)}% · ${fmtCLP(r.sum)}
+                    </span>
+                  </div>
+                  <div style={{height:6,borderRadius:3,background:'var(--line)',overflow:'hidden'}}>
+                    <div style={{height:'100%',width:`${pct(r.count)}%`,background:r.color,borderRadius:3,transition:'width .4s'}}/>
+                  </div>
+                </div>
+              ))}
+              <div style={{display:'flex',justifyContent:'space-between',gap:8,marginTop:4,paddingTop:8,borderTop:'1px solid var(--line)',fontFamily:'var(--mono)',fontSize:11,color:'var(--ink-dim)'}}>
+                <span>Bajo $100.000 (total)</span>
+                <span><b style={{color:'var(--ink)'}}>{bajo100}</b> {bajo100===1?'venta':'ventas'} · {pct(bajo100)}%</span>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
       {/* ── ventas por persona — período activo ── */}
       {personRanking.rows.length>0&&(
         <div className="chart-card" style={{marginBottom:8}}>
