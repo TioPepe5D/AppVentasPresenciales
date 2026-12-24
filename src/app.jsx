@@ -2684,40 +2684,54 @@ function ReportsTab({ history, prices, onToggleConcretada, onGotoCharts, isAdmin
         );
       })()}
 
-      {/* ── ventas por monto — período activo ── */}
+      {/* ── ventas por monto — período activo: todos los tramos hasta la venta más alta ── */}
       {periodQuotes.length>0&&(()=>{
-        const tramos=[
-          {label:'Menos de $50.000',      test:t=>t<50000,               color:'#f59e0b'},
-          {label:'$50.000 a $99.999',     test:t=>t>=50000&&t<100000,    color:'var(--gold-2)'},
-          {label:'$100.000 o más',        test:t=>t>=100000,             color:'#22c55e'},
-        ].map(r=>{
-          const qs=periodQuotes.filter(q=>r.test(Number(q.total)||0));
-          return {...r,count:qs.length,sum:qs.reduce((s,q)=>s+(Number(q.total)||0),0)};
+        const totals=periodQuotes.map(q=>Number(q.total)||0).sort((x,y)=>x-y);
+        const n=totals.length;
+        const max=totals[n-1], min=totals[0];
+        const avg=totals.reduce((s,t)=>s+t,0)/n;
+        const med=n%2?totals[(n-1)/2]:(totals[n/2-1]+totals[n/2])/2;
+        // Cortes 1-2-5 (50 mil, 100 mil, 200 mil, 500 mil, 1 M, 2 M, 5 M, 10 M, …) hasta cubrir la venta más alta
+        const cuts=[50000];
+        while(cuts[cuts.length-1]<=max){ const c=cuts[cuts.length-1]; const e=Math.pow(10,Math.floor(Math.log10(c))); const m=c/e; cuts.push((m<2?2:m<5?5:10)*e); }
+        const fmtK=v=>v>=1e6?`$${(v/1e6).toLocaleString('es-CL',{maximumFractionDigits:1})} M`:`$${fmtCLP(v)}`;
+        let acum=0;
+        const tramos=cuts.map((hi,i)=>{
+          const lo=i?cuts[i-1]:0;
+          const qs=totals.filter(t=>t>=lo&&t<hi);
+          acum+=qs.length;
+          return {label:i?`$${fmtCLP(lo)} a $${fmtCLP(hi-1)}`:`Menos de $${fmtCLP(hi)}`,hasta:hi,count:qs.length,sum:qs.reduce((s,t)=>s+t,0),acum};
         });
-        const n=periodQuotes.length;
-        const bajo100=tramos[0].count+tramos[1].count;
-        const pct=c=>n?Math.round(c/n*100):0;
+        const maxCount=Math.max(...tramos.map(r=>r.count),1);
+        const pct=c=>Math.round(c/n*100);
         return (
           <div className="chart-card" style={{marginBottom:8}}>
             <div className="chart-head"><h3>Ventas <em>por monto</em></h3><span className="eyebrow">{activeLabel} · {n} {n===1?'venta':'ventas'}</span></div>
             <div style={{padding:'10px 16px 14px'}}>
+              <div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:6,marginBottom:12}}>
+                {[['Mínima',min],['Mediana',med],['Promedio',avg],['Máxima',max]].map(([k,v])=>(
+                  <div key={k} style={{padding:'7px 6px',borderRadius:8,border:'1px solid var(--line)',background:'var(--bg-2)',textAlign:'center',minWidth:0}}>
+                    <div style={{fontFamily:'var(--mono)',fontSize:8.5,color:'var(--ink-mute)',textTransform:'uppercase',letterSpacing:'.08em'}}>{k}</div>
+                    <div style={{fontFamily:'var(--mono)',fontSize:11.5,fontWeight:700,color:'var(--ink)',marginTop:2,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{fmtK(Math.round(v))}</div>
+                  </div>
+                ))}
+              </div>
               {tramos.map(r=>(
-                <div key={r.label} style={{marginBottom:10}}>
-                  <div style={{display:'flex',justifyContent:'space-between',alignItems:'baseline',gap:8,marginBottom:4}}>
-                    <span style={{fontFamily:'var(--mono)',fontSize:12,fontWeight:700,color:'var(--ink)'}}>{r.label}</span>
-                    <span style={{fontFamily:'var(--mono)',fontSize:11,color:'var(--ink-dim)',whiteSpace:'nowrap'}}>
-                      <b style={{color:'var(--ink)'}}>{r.count}</b> {r.count===1?'venta':'ventas'} · {pct(r.count)}% · ${fmtCLP(r.sum)}
+                <div key={r.label} style={{marginBottom:9,opacity:r.count?1:.5}}>
+                  <div style={{display:'flex',justifyContent:'space-between',alignItems:'baseline',gap:8,marginBottom:3}}>
+                    <span style={{fontFamily:'var(--mono)',fontSize:11.5,fontWeight:700,color:'var(--ink)',whiteSpace:'nowrap'}}>{r.label}</span>
+                    <span style={{fontFamily:'var(--mono)',fontSize:10.5,color:'var(--ink-dim)',textAlign:'right'}}>
+                      <b style={{color:'var(--ink)'}}>{r.count}</b> {r.count===1?'venta':'ventas'} · {pct(r.count)}%{r.sum?` · $${fmtCLP(r.sum)}`:''}
                     </span>
                   </div>
                   <div style={{height:6,borderRadius:3,background:'var(--line)',overflow:'hidden'}}>
-                    <div style={{height:'100%',width:`${pct(r.count)}%`,background:r.color,borderRadius:3,transition:'width .4s'}}/>
+                    <div style={{height:'100%',width:`${Math.round(r.count/maxCount*100)}%`,background:'var(--gold-2)',borderRadius:3,transition:'width .4s'}}/>
+                  </div>
+                  <div style={{fontFamily:'var(--mono)',fontSize:9.5,color:'var(--ink-mute)',marginTop:2}}>
+                    Hasta ${fmtCLP(r.hasta-1)}: {r.acum} {r.acum===1?'venta':'ventas'} ({pct(r.acum)}%)
                   </div>
                 </div>
               ))}
-              <div style={{display:'flex',justifyContent:'space-between',gap:8,marginTop:4,paddingTop:8,borderTop:'1px solid var(--line)',fontFamily:'var(--mono)',fontSize:11,color:'var(--ink-dim)'}}>
-                <span>Bajo $100.000 (total)</span>
-                <span><b style={{color:'var(--ink)'}}>{bajo100}</b> {bajo100===1?'venta':'ventas'} · {pct(bajo100)}%</span>
-              </div>
             </div>
           </div>
         );
