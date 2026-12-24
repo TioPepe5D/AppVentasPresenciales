@@ -1,4 +1,4 @@
-const CACHE_NAME = 'joyeria-aravena-v134';
+const CACHE_NAME = 'joyeria-aravena-v135';
 // Archivos propios de la app (se guardan al instalar)
 const ASSETS = [
   './',
@@ -7,7 +7,7 @@ const ASSETS = [
   './manifest.webmanifest',
   './vendor/react.production.min.js',
   './vendor/react-dom.production.min.js',
-  './app.bundle.js?v=153f6d81eb',
+  './app.bundle.js?v=9a53033f27',
 ];
 // Librerías externas con versión fija en la URL: nunca cambian, se sirven desde el celular
 const IMMUTABLE_HOSTS = ['www.gstatic.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];

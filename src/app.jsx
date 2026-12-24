@@ -2684,6 +2684,82 @@ function ReportsTab({ history, prices, onToggleConcretada, onGotoCharts, isAdmin
         );
       })()}
 
+      {/* ── ventas por categoría de producto — período activo ── */}
+      {periodQuotes.length>0&&(()=>{
+        // Valor de cada línea según su precio; luego se ajusta al total realmente cobrado
+        // de la venta (descuentos o montos editados), para que la suma cuadre con las ventas.
+        const rows={};
+        const add=(key,name,emoji)=>rows[key]||(rows[key]={key,name,emoji,value:0,grams:0,sales:new Set()});
+        CATEGORY_ORDER.forEach(k=>{ const nm=String(prices?.[k]?.name||DEFAULT_PRICES[k].name); add(k,nm,''); });
+        add(LOTE_KEY,'Lotes 📦',''); add(INSUMO_KEY,'Insumos 🔩','');
+        let totalVendido=0;
+        for(const q of periodQuotes){
+          const parts=[];
+          for(const l of(q.lines||[])){
+            if(l.isGift) continue;
+            if(l.category===INSUMO_KEY){
+              const v=(l.insumoValor!==undefined&&l.insumoValor!==null&&l.insumoValor!=='')?Number(l.insumoValor):(Number(l.insumoCost)||0);
+              parts.push({key:INSUMO_KEY,v:Number(v)||0,g:0});
+            } else if(l.category===LOTE_KEY){
+              const g=Object.values(l.loteGramsMap||{}).reduce((s,x)=>s+(Number(x)||0),0)||(Number(l.grams)||0);
+              parts.push({key:LOTE_KEY,v:Number(l.lotePrice)||0,g});
+            } else if(rows[l.category]){
+              const g=Number(l.grams)||0;
+              parts.push({key:l.category,v:g*regularLinePrice(q,l),g});
+            }
+          }
+          const sum=parts.reduce((s,p)=>s+p.v,0);
+          const qt=Number(q.total)||0;
+          const f=sum>0?qt/sum:0;
+          totalVendido+=qt;
+          for(const p of parts){
+            const r=rows[p.key];
+            r.value+=p.v*f; r.grams+=p.g;
+            if(p.v>0||p.g>0) r.sales.add(q.id||q.at);
+          }
+        }
+        const list=Object.values(rows).filter(r=>r.value>0||r.grams>0).sort((x,y)=>y.value-x.value);
+        if(!list.length) return null;
+        const maxV=Math.max(...list.map(r=>r.value),1);
+        const sumV=list.reduce((s,r)=>s+r.value,0);
+        const fmtG=g=>`${(Math.round(g*10)/10).toLocaleString('es-CL')} g`;
+        const CPAL=['#c9a84c','#38bdf8','#4ade80','#f472b6','#a78bfa','#fb923c','#2dd4bf','#94a3b8','#e879f9'];
+        return (
+          <div className="chart-card" style={{marginBottom:8}}>
+            <div className="chart-head"><h3>Ventas <em>por categoría</em></h3><span className="eyebrow">{activeLabel}</span></div>
+            <div style={{padding:'8px 0 8px'}}>
+              {list.map((r,i)=>{
+                const color=CPAL[i%CPAL.length];
+                const raw=sumV?r.value/sumV*100:0;
+                const pct=raw>0&&raw<1?'<1':Math.round(raw);
+                const ppg=r.grams>0&&r.key!==INSUMO_KEY?r.value/r.grams:0;
+                return (
+                  <div key={r.key} style={{padding:'9px 16px',borderBottom:'1px solid var(--line)'}}>
+                    <div style={{display:'flex',justifyContent:'space-between',alignItems:'baseline',gap:8,marginBottom:4}}>
+                      <span style={{fontFamily:'var(--mono)',fontSize:12.5,fontWeight:700,color:'var(--ink)',minWidth:0}}>{r.name}</span>
+                      <div style={{display:'flex',alignItems:'baseline',gap:6,whiteSpace:'nowrap'}}>
+                        <span style={{fontFamily:'var(--mono)',fontSize:10,color:'var(--ink-mute)'}}>{pct}%</span>
+                        <span style={{fontFamily:'var(--mono)',fontSize:14,fontWeight:700,color}}>{fmt$(r.value)}</span>
+                      </div>
+                    </div>
+                    <div style={{height:5,borderRadius:3,background:'var(--line)',overflow:'hidden'}}>
+                      <div style={{height:'100%',width:`${Math.round(r.value/maxV*100)}%`,background:color,borderRadius:3,transition:'width .4s'}}/>
+                    </div>
+                    <div style={{fontFamily:'var(--mono)',fontSize:10,color:'var(--ink-dim)',marginTop:4}}>
+                      {r.key!==INSUMO_KEY&&<>{fmtG(r.grams)} · </>}{r.sales.size} {r.sales.size===1?'venta':'ventas'}{ppg>0&&<> · promedio ${fmtCLP(Math.round(ppg))}/g</>}
+                    </div>
+                  </div>
+                );
+              })}
+              <div style={{padding:'10px 16px 2px',display:'flex',justifyContent:'space-between',fontFamily:'var(--mono)',fontSize:12}}>
+                <span style={{color:'var(--ink-mute)'}}>Total vendido</span>
+                <span style={{fontWeight:800,color:'var(--ink)'}}>{fmt$(totalVendido)}</span>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
       {/* ── ventas por monto — período activo: todos los tramos hasta la venta más alta ── */}
       {periodQuotes.length>0&&(()=>{
         const totals=periodQuotes.map(q=>Number(q.total)||0).sort((x,y)=>x-y);
